@@ -45,7 +45,4 @@ Its main movements include:
 **Course:** Introduction to Robotics  
 **Project:** Robotic Arm – Box Handling System  
 **Academic Year:** 2026
-**Students:** Cristhian Guerreño
-              Bianca Garay
-              Tamara Id
-              Alma Segovia
+**Students:** Cristhian Guerreño, Bianca Garay, Tamara Id, Alma Segovia.
