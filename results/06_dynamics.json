@@ -1,0 +1,12 @@
+{
+  "err_M": 7.105427357601002e-15,
+  "err_C": 1.1276426903350512e-08,
+  "err_g": 1.2314129727126424e-14,
+  "M_symmetric": true,
+  "M_posdef": true,
+  "energy_drift": 5.796186116791079e-13,
+  "lift_static_force_max": 299.20500000000004,
+  "overturning_moment": 232.49699999999999,
+  "grip_force": 192.15,
+  "mass_total": 58.0
+}

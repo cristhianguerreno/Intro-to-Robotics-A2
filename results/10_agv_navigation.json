@@ -1,0 +1,19 @@
+{
+  "path_len": {
+    "shelf A": 9.813989799007278,
+    "shelf B": 12.70533854630669,
+    "shelf C": 13.066374451895467
+  },
+  "astar_expanded": {
+    "shelf A": 912,
+    "shelf B": 1260,
+    "shelf C": 1410
+  },
+  "dt_cells": 9206,
+  "mission_time": {
+    "shelf A": 28.000000000000263,
+    "shelf B": 31.600000000000314,
+    "shelf C": 32.100000000000314
+  },
+  "collision_free": true
+}
