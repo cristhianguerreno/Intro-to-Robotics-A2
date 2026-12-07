@@ -93,21 +93,6 @@ def exp_so3(w, theta):
     return np.eye(3) + np.sin(theta) * K + (1 - np.cos(theta)) * K @ K
 
 
-def exp_se3(S, theta):
-    """Matrix exponential of a unit screw S = (v, w) times theta (Lesson 3/4, POE).
-
-    Revolute (|w| = 1) uses the closed form; prismatic (w = 0) is a translation.
-    """
-    S = np.asarray(S, float)
-    v, w = S[:3], S[3:]
-    if np.linalg.norm(w) < 1e-12:
-        return make_T(np.eye(3), v * theta)
-    K = skew(w)
-    R = exp_so3(w, theta)
-    Gm = np.eye(3) * theta + (1 - np.cos(theta)) * K + (theta - np.sin(theta)) * K @ K
-    return make_T(R, Gm @ v)
-
-
 def rot_to_axis_angle(R):
     """R -> (unit axis u, angle theta) with theta in [0, pi]."""
     c = np.clip((np.trace(R) - 1) / 2, -1.0, 1.0)
@@ -210,8 +195,8 @@ def pallet_slots():
 
 
 # =============================================================================
-# Lesson 4: forward kinematics (four model languages)
-# Book: RVC3 Sec. 7.1, 7.5.3 (modified DH), 7.5.4 (POE).  Slides: Craig Ch. 3.
+# Lesson 4: forward kinematics (modified DH + direct geometry check)
+# Book: RVC3 Sec. 7.1, 7.5.3 (modified DH).  Slides: Craig Ch. 3.
 # =============================================================================
 
 
@@ -251,33 +236,9 @@ def fk_direct(q):
     return make_T(R, p)
 
 
-def fk_ets(q):
-    """Elementary transform sequence (ETS), written along the physical chain."""
-    return (trotz(q[0]) @ transl(0, 0, q[1]) @ transl(q[2], 0, 0)
-            @ trotz(np.pi / 2) @ trotx(np.pi) @ trotz(q[3]) @ transl(0, 0, L_TOOL))
-
-
-# POE: screw axes S_i = (v_i, w_i) in the base frame at the home pose q = 0
-SCREWS = np.array([
-    [0, 0, 0, 0, 0, 1],     # S1: revolute about +z through the origin
-    [0, 0, 1, 0, 0, 0],     # S2: prismatic along +z
-    [1, 0, 0, 0, 0, 0],     # S3: prismatic along +x (radial direction at q1 = 0)
-    [0, 0, 0, 0, 0, -1],    # S4: revolute about -z; axis passes the origin at home
-], float)
-M_HOME = make_T(rotz(np.pi / 2) @ rotx(np.pi), (0, 0, -L_TOOL))
-
-
-def fk_poe(q):
-    """Product of exponentials  T(q) = e^[S1]q1 ... e^[S4]q4 M."""
-    T = np.eye(4)
-    for S, qi in zip(SCREWS, q):
-        T = T @ exp_se3(S, qi)
-    return T @ M_HOME
-
-
 # =============================================================================
-# Lesson 5: inverse kinematics (closed form, numerical, nearest point)
-# Book: RVC3 Sec. 7.2, 8.5.  Slides: Craig Ch. 4.
+# Lesson 5: inverse kinematics (closed form)
+# Book: RVC3 Sec. 7.2.  Slides: Craig Ch. 4.
 # =============================================================================
 
 
@@ -329,42 +290,6 @@ def jacobian_task(q):
     J[:3] = jacobian(q)[:3]
     J[3] = [1, 0, 0, -1]
     return J
-
-
-def ik_dls(x_d, q0, lam=0.05, tol=1e-10, max_iter=200, alpha=1.0):
-    """Numerical IK by damped least squares (Lesson 5, script 3):
-        dq = J^T (J J^T + lam^2 I)^-1 e ,   e = x_d - x(q)
-    Joint limits are not enforced, so the seed decides the branch.
-    Returns (q, list of residual norms)."""
-    q = np.array(q0, float)
-    hist = []
-    for _ in range(max_iter):
-        x = task_x(q)
-        e = x_d - x
-        e[3] = wrap(e[3])
-        hist.append(np.linalg.norm(e))
-        if hist[-1] < tol:
-            break
-        J = jacobian_task(q)
-        dq = J.T @ np.linalg.solve(J @ J.T + lam ** 2 * np.eye(4), e)
-        q = q + alpha * dq
-    q[0], q[3] = wrap(q[0]), wrap(q[3])
-    return q, hist
-
-
-def nearest_reachable(p_d, seeds=8, rng=None):
-    """q* = argmin_q ||p(q) - p_d|| with q inside the limits (Lesson 5, script 6)."""
-    from scipy.optimize import minimize
-    rng = np.random.default_rng(0) if rng is None else rng
-    best = None
-    bounds = list(zip(Q_MIN, Q_MAX))
-    for _ in range(seeds):
-        q0 = rng.uniform(Q_MIN, Q_MAX)
-        res = minimize(lambda q: np.sum((fk(q)[:3, 3] - p_d) ** 2), q0,
-                       bounds=bounds, method="L-BFGS-B")
-        if best is None or res.fun < best.fun:
-            best = res
-    return best.x, np.sqrt(best.fun)
 
 
 # =============================================================================
@@ -452,13 +377,6 @@ def body_state(q, payload=0.0):
     return res
 
 
-def body_jacobian(q, c, frame):
-    """Jacobian of a point c rigidly attached to link `frame` (later joints zeroed)."""
-    J = jacobian(q, point=c)
-    J[:, frame:] = 0.0
-    return J
-
-
 def total_com(q, payload=0.0):
     """Centre of mass p_C = (1/M) sum m_i p_i (affine average, Lesson 7)."""
     st = body_state(q, payload)
@@ -466,70 +384,20 @@ def total_com(q, payload=0.0):
     return sum(b["m"] * c for b, c, _ in st) / M, M
 
 
-def mass_matrix(q, payload=0.0):
-    """M(q) = sum m Jv^T Jv + Jw^T I Jw   (symmetric, positive definite)."""
-    M = np.zeros((4, 4))
-    for b, c, Iw in body_state(q, payload):
-        J = body_jacobian(q, c, b["frame"])
-        Jv, Jw = J[:3], J[3:]
-        M += b["m"] * Jv.T @ Jv + Jw.T @ Iw @ Jw
-    return M
-
-
 def gravity(q, payload=0.0):
-    """g(q) = dU/dq = sum m_i Jv_i^T (0, 0, g): effort needed to hold the arm."""
-    g = np.zeros(4)
-    for b, c, _ in body_state(q, payload):
-        Jv = body_jacobian(q, c, b["frame"])[:3]
-        g += b["m"] * Jv.T @ np.array([0, 0, G])
-    return g
+    """g(q): effort the joints need to hold the arm still (only the lift feels gravity)."""
+    return dynamics_closed_form(q, np.zeros(4), payload)[2]
 
 
 def potential_energy(q, payload=0.0):
     return sum(b["m"] * G * c[2] for b, c, _ in body_state(q, payload))
 
 
-def kinetic_energy(q, qd, payload=0.0):
-    return 0.5 * qd @ mass_matrix(q, payload) @ qd
-
-
-def coriolis(q, qd, payload=0.0, h=1e-6):
-    """C(q, qd) from the Christoffel symbols of M(q) (numerical dM/dq)."""
-    dM = np.zeros((4, 4, 4))
-    for k in range(4):
-        e = np.zeros(4)
-        e[k] = h
-        dM[k] = (mass_matrix(q + e, payload) - mass_matrix(q - e, payload)) / (2 * h)
-    C = np.zeros((4, 4))
-    for i in range(4):
-        for j in range(4):
-            C[i, j] = 0.5 * sum((dM[k][i, j] + dM[j][i, k] - dM[i][j, k]) * qd[k]
-                                for k in range(4))
-    return C
-
-
-def inverse_dynamics(q, qd, qdd, payload=0.0, friction=True):
-    """tau = M(q) qdd + C(q, qd) qd + g(q) + B qd."""
-    tau = mass_matrix(q, payload) @ qdd + coriolis(q, qd, payload) @ qd + gravity(q, payload)
-    if friction:
-        tau = tau + FRICTION_VISCOUS * qd
-    return tau
-
-
-def forward_dynamics(q, qd, tau, payload=0.0, friction=True):
-    """qdd = M^-1 (tau - C qd - g - B qd)."""
-    rhs = tau - coriolis(q, qd, payload) @ qd - gravity(q, payload)
-    if friction:
-        rhs = rhs - FRICTION_VISCOUS * qd
-    return np.linalg.solve(mass_matrix(q, payload), rhs)
-
-
 def dynamics_closed_form(q, qd, payload=0.0):
-    """Closed-form Euler-Lagrange model of this R-P-P-R arm (derived in docs/ch09_dynamics_control.md).
+    """Euler-Lagrange model of this R-P-P-R arm (derived in docs/ch09_dynamics_control.md).
 
-    Returns M(q), the Coriolis/centrifugal vector C(q, qd) qd and g(q).  It is
-    verified against the generic Jacobian-based functions in 06_dynamics.py and is
-    much faster, so trajectory and control simulations use it.
+    Returns M(q), the Coriolis/centrifugal vector C(q, qd) qd and g(q).
+    06_dynamics.py checks g(q) against dU/dq of the potential energy.
     """
     b = BODIES
     m2, m3, m4, mp = b[1]["m"], b[2]["m"], b[3]["m"], payload
@@ -550,13 +418,13 @@ def dynamics_closed_form(q, qd, payload=0.0):
     return M, Cqd, g
 
 
-def inverse_dynamics_fast(q, qd, qdd, payload=0.0, friction=True):
+def inverse_dynamics(q, qd, qdd, payload=0.0, friction=True):
     M, Cqd, g = dynamics_closed_form(q, qd, payload)
     tau = M @ qdd + Cqd + g
     return tau + FRICTION_VISCOUS * qd if friction else tau
 
 
-def forward_dynamics_fast(q, qd, tau, payload=0.0, friction=True):
+def forward_dynamics(q, qd, tau, payload=0.0, friction=True):
     M, Cqd, g = dynamics_closed_form(q, qd, payload)
     rhs = tau - Cqd - g - (FRICTION_VISCOUS * qd if friction else 0.0)
     return np.linalg.solve(M, rhs)

@@ -100,7 +100,7 @@ for ver, adaptive in [("v1", False), ("v2", True)]:
     Ts, peaks, rms = [], [], []
     for i in range(len(A.pallet_slots())):
         c = A.plan_cycle(i, pick_yaw=A.PICK_YAW_RANGE * np.sin(i), adaptive=adaptive)
-        tau = np.array([A.inverse_dynamics_fast(q, qd, qdd, A.PAYLOAD_MAX if cr else 0.0)
+        tau = np.array([A.inverse_dynamics(q, qd, qdd, A.PAYLOAD_MAX if cr else 0.0)
                         for q, qd, qdd, cr in zip(c["q"], c["qd"], c["qdd"], c["carry"])])
         Ts.append(c["T"])
         peaks.append(np.abs(tau).max(axis=0))

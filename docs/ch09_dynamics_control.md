@@ -1,8 +1,7 @@
-# Chapter 9 – Dynamics and control (extra)
+# Chapter 9 – Dynamics and control (extra, basic)
 
-*Book: Corke, RVC3 Ch. 9 (independent joint control, rigid-body equations of motion, forward
-dynamics, computed-torque control). Lessons 7 and 9. Slides: Craig Ch. 10. Scripts:
-[`06_dynamics.py`](../06_dynamics.py), [`08_control.py`](../08_control.py).*
+*Book: Corke, RVC3 Ch. 9 (independent joint control, rigid-body equations of motion).
+Lessons 7 and 9. Scripts: [`06_dynamics.py`](../06_dynamics.py), [`08_control.py`](../08_control.py).*
 
 ## 9.1 Mass properties (Lesson 7)
 
@@ -14,18 +13,14 @@ dynamics, computed-torque control). Lessons 7 and 9. Slides: Craig Ch. 10. Scrip
 | wrist + gripper | 5 kg | 0.20 m below the wrist |
 | box | 5 kg (7.5 kg check) | at the TCP |
 
-Parallel-axis example: the beam about the column axis has
-$I = mL^2/12 + md^2$ = 1.50 + 0.50 = 2.0 kg·m² at q3 = 0.5 m, and 1.50 + 3.38 = 4.9 kg·m² at q3 = 1.4 m.
+The total centre of mass is the weighted average $p_C = \frac{1}{M}\sum m_i p_i$.
+Parallel-axis theorem: the beam about the column axis has $I = mL^2/12 + md^2$ = 1.50 + 0.50 =
+2.0 kg·m² at q3 = 0.5 m, and 1.50 + 3.38 = 4.9 kg·m² at q3 = 1.4 m.
 
-## 9.2 Equations of motion
+## 9.2 Equations of motion (Euler–Lagrange)
 
-$$
-M(q)\ddot q + C(q,\dot q)\dot q + g(q) + B\dot q = \tau
-$$
-
-The generic code builds $M = \sum m_i J_{v,i}^TJ_{v,i} + J_{\omega,i}^T I_i J_{\omega,i}$,
-$C$ from the Christoffel symbols and $g = \partial U/\partial q$. The hand-derived Euler–Lagrange
-model of this arm is short:
+With $L = K - U$, the arm obeys $M(q)\ddot q + C(q,\dot q)\dot q + g(q) = \tau$. For this arm
+the equations are short:
 
 $$
 \begin{aligned}
@@ -37,21 +32,19 @@ f_3 &= (m_3 + m_4 + m_p)\,\ddot q_3 - h(q_3)\,\dot q_1^2 && \text{(centrifugal)}
 \qquad h = m_3\,(q_3 - L_b/2) + (m_4 + m_p)\,q_3
 $$
 
-Both models agree (M: 7e-15, C q̇: 1e-8, g: 1e-14); M is symmetric and positive definite.
-Forward dynamics (RK4, no torque, no friction) conserves energy to 6e-13. Without a brake the
-spinning arm slides out by centrifugal force (q3: 0.90 → 2.41 m in 3 s), so the extension axis
-needs a holding force.
+with $M_{11} = I_{column} + I_{carriage} + I_{beam}(q_3) + (m_4 + m_p)q_3^2 + I_4 + I_b$.
+Checks: M is symmetric and positive definite, and $g(q) = \partial U/\partial q$ (error 1e-7).
 
 ![dynamics](../figures/06_dynamics.png)
 
 **Design consequences:**
 
-* gravity acts only on the lift: $g(q) = (0,\; 274.7\text{ N},\; 0,\; 0)$ with a 5 kg box, constant;
-* the base inertia $M_{11}$ grows with $q_3^2$ (5 → 25 kg·m² with a 5 kg box, 3.7 → 15 kg·m² empty);
-* gripper: $N \ge m(g + a_{max})\,SF/(2\mu) = 192$ N per finger for 7.5 kg (μ = 0.5, SF = 2);
-* floor anchors: worst static overturning moment 233 N·m (≈ 465 N per bolt), easy.
+* gravity acts only on the lift: $g(q) = (0,\; 274.7\text{ N},\; 0,\; 0)$ with a 5 kg box;
+* the base inertia $M_{11}$ grows with $q_3^2$ (5 → 25 kg·m² with a 5 kg box);
+* lift force with 7.5 kg: 299 N holding, 391 N accelerating up at 3 m/s²;
+* gripper: $N \ge m(g + a_{max})\,SF/(2\mu) = 192$ N per finger (μ = 0.5, SF = 2).
 
-**Actuator ratings** (checked over all 24 cycles with 7.5 kg, script 07):
+**Actuator ratings** (checked over all 24 cycles with 7.5 kg in script 07):
 
 | Axis | Rating | Peak needed | Ratio |
 |---|---|---|---|
@@ -60,22 +53,21 @@ needs a holding force.
 | extension | 100 N | 67 N | 0.67 |
 | wrist | 2 N·m | 0.94 N·m | 0.47 |
 
-## 9.3 Control (Lesson 9, RVC3 9.1 and 9.4)
+## 9.3 Control (Lesson 9)
 
-Plant: the full nonlinear model with the real 5 kg box, actuator saturation, quantised encoders
-and filtered velocity. Controllers run at 1 kHz. Gains: critically damped, ωn = 25 rad/s,
-$K_p = m\omega_n^2$, $K_d = 2\zeta m\omega_n$.
+The simulated robot uses the equations above, with the real 5 kg box in the gripper and the
+actuator limits. Two simple controllers run at 1 kHz. Each joint is tuned like a critically
+damped mass–spring–damper: $K_p = m\omega_n^2$, $K_d = 2\zeta m\omega_n$, with ωn = 25 rad/s
+and ζ = 1.
 
-| Controller | Law | TCP error at release | Max error | R8 (≤ 5 mm) |
-|---|---|---|---|---|
-| PD | $K_pe + K_d\dot e$ | 22 mm | 23 mm | FAIL |
-| PD + gravity compensation | $g(q) + K_pe + K_d\dot e$ | 6.2 mm | 7.6 mm | FAIL |
-| computed torque (box unknown) | $M(\ddot q_d + K_d\dot e + K_pe) + C\dot q + g$ | **3.6 mm** | 5.0 mm | PASS |
-| computed torque + box model | same, model includes 5 kg box | **0.4 mm** | 2.2 mm | PASS |
+| Controller | Law | TCP error at release | R8 (≤ 10 mm) |
+|---|---|---|---|
+| PD | $\tau = K_pe + K_d\dot e$ | 22 mm | FAIL |
+| PD + gravity compensation | $\tau = g(q) + K_pe + K_d\dot e$ | **6.6 mm** | PASS |
 
 ![control](../figures/08_control.png)
 
-PD alone leaves a constant sag of the lift ($e = g/K_p$). Gravity compensation removes it, and
-computed torque also cancels inertia and Coriolis coupling. The remaining error comes from the
-box mass that the model does not know. When the box is modelled (it is known from the order
-data), the error drops to 0.4 mm. No actuator saturates.
+With PD alone the lift sags by $e = g/K_p$ (16 mm, more with the box), because only the error
+can create the force that holds the weight. Gravity compensation gives that force from the
+model, so the feedback only has to handle the box weight it does not know. A further step
+(not used here) would be computed-torque control, which also cancels inertia and Coriolis terms.

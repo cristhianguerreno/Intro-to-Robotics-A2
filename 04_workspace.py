@@ -2,7 +2,7 @@
 04_workspace.py -- Lessons 1 and 5 (workspace as the image of configuration space)
 
   W = p(Q) = {p(q) : q in Q}.  For the cylindrical arm the image is a hollow
-  cylinder sector, so we can compare the exact set with the sampled one, check that
+  cylinder sector, so we can draw it exactly and with samples, check that
   every task point is inside (requirement R1) and justify the joint strokes.
 Book: Corke RVC3 Sec. 2.4.9 (configuration space), 7.2.  Slides: Craig Ch. 4.2.
 """
@@ -27,15 +27,7 @@ print(f"  volume V = 1/2 * dphi * (r_max^2 - r_min^2) * dz = {V_exact:.3f} m^3")
 rng = np.random.default_rng(0)
 Qs = rng.uniform(A.Q_MIN, A.Q_MAX, size=(20000, 4))
 P = np.array([A.fk(q)[:3, 3] for q in Qs])
-# Monte-Carlo volume: fraction of a bounding box that maps back into Q
-box_lo, box_hi = np.array([-r_max, -r_max, z_min]), np.array([r_max, r_max, z_max])
-X = rng.uniform(box_lo, box_hi, size=(40000, 3))
-inside = np.array([A.ik(x, 0.0, symmetry=1) is not None for x in X])
-V_mc = inside.mean() * np.prod(box_hi - box_lo)
-print(f"  Monte-Carlo volume (40000 samples, membership by IK) = {V_mc:.3f} m^3"
-      f"  ({100 * (V_mc / V_exact - 1):+.1f} %)")
-print("  note: uniform samples of Q are NOT uniform in W (density ~ 1/r), the sampled")
-print("  picture is an approximation of the set, not a proof (Lesson 1).")
+print("  the samples show the set; they are an approximation, not a proof (Lesson 1).")
 
 # --- restricted joint ranges restrict the workspace (Lessons 1 and 5) ----------
 Q_MIN_r = A.Q_MIN.copy()
@@ -77,12 +69,12 @@ for k, (a, b, lo, hi) in need.items():
 print("  margins leave room for: other pallet positions, a 4th layer approach, and the")
 print("  gripper/beam not touching the column (q3_min = 0.50 m).")
 
-A.save_results("04_workspace", dict(V_exact=V_exact, V_mc=V_mc, coverage=reach.mean(),
+A.save_results("04_workspace", dict(V_exact=V_exact, coverage=reach.mean(),
                                     n_task_points=len(task_pts), transfer_z=transfer_z,
                                     strokes=rows))
 
 # --- Figure -------------------------------------------------------------------
-fig, axs = plt.subplots(1, 3, figsize=(17, 5.4))
+fig, axs = plt.subplots(1, 2, figsize=(12.5, 5.4))
 ax = axs[0]
 ax.scatter(P[:, 0], P[:, 1], s=1, c="#3498db", alpha=0.15, label=r"$W = p(Q)$ (samples)")
 ax.scatter(Pr[:, 0], Pr[:, 1], s=1, c="#e67e22", alpha=0.25,
@@ -118,15 +110,5 @@ ax.set_ylabel("TCP height z [m]")
 ax.set_title("Side view (r, z): the workspace is a rectangle\n"
              "green = task point reachable (R1)")
 
-ax = axs[2]
-ax.hist(rs, bins=40, density=True, color="#3498db", alpha=0.6, label="sampled from uniform q")
-rr = np.linspace(r_min, r_max, 100)
-ax.plot(rr, np.full_like(rr, 1 / (r_max - r_min)), "k--", label="density of q3 (uniform)")
-ax.plot(rr, 2 * rr / (r_max ** 2 - r_min ** 2), "r-", label="uniform in area (~ r)")
-ax.set_xlabel("r [m]")
-ax.set_ylabel("density")
-ax.set_title("Sampling Q uniformly does not sample W uniformly\n"
-             f"V exact = {V_exact:.2f} m³, Monte-Carlo = {V_mc:.2f} m³")
-ax.legend(fontsize=8)
 fig.tight_layout()
 A.savefig(fig, "04_workspace.png")

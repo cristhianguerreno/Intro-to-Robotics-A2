@@ -44,9 +44,9 @@ Its main movements include:
 
 ### 5.1 The design in one page
 
-The arm is a **cylindrical robot (R-P-P) with a wrist roll**. An **AGV** (mobile robot) brings
-the boxes from the warehouse shelves to the arm, and the arm stacks them on a pallet
-(3 layers × 8 boxes).
+The arm is a **cylindrical robot (R-P-P) with a wrist roll**, fixed to the floor. It stacks boxes
+on a pallet (3 layers × 8 boxes). The boxes are brought to it by a simple **AGV** (a separate
+two-wheeled cart, used to cover book chapters 4–6 at a basic level).
 
 | Joint | Type | Variable | Component | Range | Rating |
 |---|---|---|---|---|---|
@@ -64,10 +64,10 @@ at 0.75 m, and the box can arrive with a yaw of up to ±20°. The pallet is 0.15
 | workspace | hollow cylinder sector, r 0.50–1.40 m, z 0.20–1.50 m, 5.82 m³, all 50 task points reachable |
 | singularity | only at r = 0 (on the column axis), outside the joint limits |
 | cycle time | 7.06 s mean (510 boxes/hour), after redesign v1 → v2 |
-| placement error | 3.6 mm (computed torque), 0.4 mm with the box in the model |
-| AGV docking | 3 mm / 0.3°, box position known to 5.3 mm (3σ) with an EKF |
+| placement error | 6.6 mm with PD + gravity compensation (PD alone: 22 mm) |
+| AGV | collision-free route (distance transform), docks within 10 mm; a dock marker keeps the box inside the gripper range |
 
-**12 / 12 requirements pass.** See the [verification matrix](results/verification.md).
+**11 / 11 requirements pass.** See the [verification matrix](results/verification.md).
 
 ### 5.2 Book chapters → project
 
@@ -78,14 +78,14 @@ document in [`docs/`](docs) and a script that computes its numbers and figures.
 | Book chapter | Lesson | What we design / verify | Script | Document |
 |---|---|---|---|---|
 | **1** Introduction | 1 | task, robot type, requirements, design method | — | [ch01](docs/ch01_introduction.md) |
-| **2** Position & orientation | 1, 2, 3 | cell frames, SO(3)/SE(3), grasp orientation, frame chains | `01_frames_and_objects.py` | [ch02](docs/ch02_position_orientation.md) |
-| **3** Time & motion | 8 | time laws, multi-segment pick-and-place, box inertial forces, cycle time | `07_trajectory.py` | [ch03](docs/ch03_time_and_motion.md) |
-| **4** Mobile robot vehicles | — | AGV differential-drive model, docking controller | `09_agv_vehicle.py` | [ch04](docs/ch04_mobile_robot_vehicle.md) |
-| **5** Navigation | — | occupancy grid, C-space inflation, distance transform, A*, path following | `10_agv_navigation.py` | [ch05](docs/ch05_navigation.md) |
-| **6** Localization | — | odometry vs EKF with landmarks, box pose uncertainty for the grasp | `11_agv_localization.py` | [ch06](docs/ch06_localization.md) |
-| 7 Arm kinematics *(extra)* | 4, 5 | DH / ETS / POE forward kinematics, IK branches, workspace, strokes | `02`, `03`, `04` | [ch07](docs/ch07_arm_kinematics.md) |
+| **2** Position & orientation | 1, 2, 3 | cell frames, rotations, transforms, grasp orientation | `01_frames_and_objects.py` | [ch02](docs/ch02_position_orientation.md) |
+| **3** Time & motion | 8 | time laws, pick-and-place trajectory, box inertial forces, cycle time | `07_trajectory.py` | [ch03](docs/ch03_time_and_motion.md) |
+| **4** Mobile robot vehicles | — | AGV differential-drive model, move-to-a-point controller | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
+| **5** Navigation | — | occupancy grid, distance-transform path to the dock | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
+| **6** Localization | — | odometry error, marker at the dock | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
+| 7 Arm kinematics *(extra)* | 4, 5 | DH forward kinematics, analytic IK, workspace, strokes | `02`, `03`, `04` | [ch07](docs/ch07_arm_kinematics.md) |
 | 8 Manipulator velocity *(extra)* | 6 | Jacobian, singularity, manipulability, τ = Jᵀ F | `05_jacobian.py` | [ch08](docs/ch08_manipulator_velocity.md) |
-| 9 Dynamics & control *(extra)* | 7, 9 | M, C, g, actuator sizing, PD / gravity comp. / computed torque | `06`, `08` | [ch09](docs/ch09_dynamics_control.md) |
+| 9 Dynamics & control *(extra)* | 7, 9 | equations of motion, actuator sizing, PD and PD + gravity | `06`, `08` | [ch09](docs/ch09_dynamics_control.md) |
 
 ### 5.3 Highlights
 
@@ -93,13 +93,12 @@ document in [`docs/`](docs) and a script that computes its numbers and figures.
 grasped in 4 ways, so the IK has several valid wrist angles.
 ![frames](figures/01_cell_frames.png)
 
-**Forward kinematics (Ch. 7).** Modified DH, ETS, POE and direct geometry agree within 2e-15:
+**Forward kinematics (Ch. 7).** The modified DH chain and the direct geometry agree within 2e-15:
 $p = (q_3\cos q_1,\; q_3\sin q_1,\; q_2 - 0.40)$, gripper yaw $\psi = q_1 + \pi/2 - q_4$.
 ![fk](figures/02_fk_frames.png)
 
 **Inverse kinematics and workspace (Ch. 7).** Closed form with 2 arm branches × 4 grasps, filtered
-by the joint limits; FK(IK(x)) error 9e-16 on 10 000 targets. A DLS solver converges, but the seed
-decides the branch.
+by the joint limits; FK(IK(x)) error 9e-16 on 5 000 targets.
 ![ik](figures/03_ik.png)
 ![workspace](figures/04_workspace.png)
 
@@ -112,35 +111,33 @@ cannot reach. The velocity ellipse is round at r = 1 m, so the pallet was placed
 height cuts the cycle from 8.4 s to 7.1 s.
 ![trajectory](figures/07_trajectory.png)
 
-**Dynamics and control (Ch. 9).** Gravity loads only the lift (275 N). Computed torque places the
-box within 3.6 mm (PD alone: 22 mm).
+**Dynamics and control (Ch. 9).** Gravity loads only the lift (275 N). PD with gravity compensation
+places the box within 6.6 mm (PD alone: 22 mm, because the lift sags).
 ![control](figures/08_control.png)
 
-**The AGV (Ch. 4–6).** A pose controller docks within 3 mm / 0.3°, a distance-transform planner
-finds collision-free routes from every shelf, and an EKF with 8 landmarks keeps the box position
-uncertainty at 5 mm (odometry alone: 328 mm, too much for the gripper).
-![docking](figures/09_agv_docking.png)
-![navigation](figures/10_agv_navigation.png)
-![localization](figures/11_agv_localization.png)
+**The AGV (Ch. 4–6, basic).** A two-wheeled cart model, a distance-transform path from the shelves
+to the dock, and a look at odometry error: alone it reaches 72 mm, so a marker at the dock resets
+the position and the box always lands inside the gripper range (±30 mm).
+![agv](figures/09_agv.png)
 
 ### 5.4 How to run
 
 ```bash
 pip install -r requirements.txt
-python run_all.py            # runs 01 ... 12, about 1 minute
-python -m pytest -q          # 126 unit tests of the models
+python run_all.py            # runs 01 ... 10, about 30 seconds
+python -m pytest -q          # unit tests of the models
 ```
 
 Each script can also be run alone (for example `python 03_inverse_kinematics.py`); it prints its
 numbers, saves its figure to `figures/` and its results to `results/`.
-`12_verification.py` collects all results into [`results/verification.md`](results/verification.md).
+`10_verification.py` collects all results into [`results/verification.md`](results/verification.md).
 
 ### 5.5 Repository structure
 
 ```
-arm.py                      robot data and models: frames, DH/ETS/POE FK, IK, Jacobian,
+arm.py                      robot data and models: frames, DH forward kinematics, IK, Jacobian,
                             dynamics, time laws, pick-and-place planner, drawing
-agv.py                      AGV models: kinematics, controllers, map, planners, EKF
+agv.py                      simple AGV model: kinematics, map, distance transform, odometry
 01_frames_and_objects.py    Ch. 2   (Lessons 1-3)
 02_forward_kinematics.py    Ch. 7   (Lesson 4)
 03_inverse_kinematics.py    Ch. 7   (Lesson 5)
@@ -149,12 +146,10 @@ agv.py                      AGV models: kinematics, controllers, map, planners, 
 06_dynamics.py              Ch. 9   (Lesson 7)
 07_trajectory.py            Ch. 3   (Lesson 8)
 08_control.py               Ch. 9   (Lesson 9)
-09_agv_vehicle.py           Ch. 4
-10_agv_navigation.py        Ch. 5
-11_agv_localization.py      Ch. 6
-12_verification.py          requirements R1-R12 and model checks
+09_agv.py                   Ch. 4, 5, 6
+10_verification.py          requirements R1-R11 and model checks
 run_all.py                  runs everything
-docs/                       one design document per book chapter
+docs/                       design documents per book chapter
 figures/  results/          generated figures and numbers
 tests/                      unit tests (pytest)
 ```

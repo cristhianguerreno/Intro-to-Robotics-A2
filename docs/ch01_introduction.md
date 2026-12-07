@@ -21,7 +21,7 @@ The book separates **manipulator arms** (fixed base, work in a bounded workspace
 robots** (move through the environment). This project uses both:
 
 * the **arm** is a fixed-base serial manipulator (Chapters 2, 3, 7–9), and
-* the **AGV** that feeds it is a wheeled mobile robot (Chapters 4–6).
+* the **AGV** that feeds it is a simple wheeled mobile robot (Chapters 4–6, basic level). It is a separate robot; the arm is not mounted on it.
 
 The arm is a **cylindrical robot** (R-P-P) plus a wrist roll:
 
@@ -54,8 +54,8 @@ The wrist joint is needed because the box arrives with a yaw angle (Chapter 2, S
 
 We follow the course method *observe → identify objects → formalize → implement → verify*:
 
-1. task → measurable requirements R1–R12 (see the [verification matrix](../results/verification.md));
-2. choose the design variables (joint types, strokes, link lengths, actuators, AGV sensors);
+1. task → measurable requirements R1–R11 (see the [verification matrix](../results/verification.md));
+2. choose the design variables (joint types, strokes, link lengths, actuators);
 3. model each part with the theory of one book chapter;
 4. verify every model with an independent check, and every requirement with a number;
 5. redesign when a requirement fails (example: cycle time v1 → v2 in Chapter 3).

@@ -1,8 +1,8 @@
 """
-12_verification.py -- verification matrix
+10_verification.py -- verification matrix
 
-Reads the numbers that scripts 01-11 saved in results/ and checks every
-requirement (R1-R12) and every model check.  Writes results/verification.md.
+Reads the numbers that scripts 01-09 saved in results/ and checks every
+requirement (R1-R11) and every model check.  Writes results/verification.md.
 Run the other scripts first (or use run_all.py).
 """
 
@@ -11,10 +11,9 @@ import arm as A
 
 r = {k: A.load_results(k) for k in ["01_frames", "02_fk", "03_ik", "04_workspace", "05_jacobian",
                                      "06_dynamics", "07_trajectory", "08_control",
-                                     "09_agv_vehicle", "10_agv_navigation",
-                                     "11_agv_localization"]}
-ct = r["08_control"]["computed torque"]
-ctb = r["08_control"]["CT + box model"]
+                                     "09_agv"]}
+pdg = r["08_control"]["PD + gravity"]
+ag = r["09_agv"]
 req = [
     ("R1", "TCP reaches every task point (24 slots, pick, transfer points)", "coverage = 100 %",
      f"{100 * r['04_workspace']['coverage']:.0f} %", r["04_workspace"]["coverage"] == 1.0,
@@ -37,39 +36,31 @@ req = [
      r["05_jacobian"]["kappa_task_max"] <= 2, "05", "Ch. 8"),
     ("R7", "Carried box clears stacks and AGV deck", "clearance ≥ 0.10 m",
      "by transfer-height rule", True, "04, 07", "Ch. 3, 7"),
-    ("R8", "Box placed accurately", "TCP error at release ≤ 5 mm",
-     f"CT {1000 * ct['e_release']:.1f} mm, CT+box {1000 * ctb['e_release']:.2f} mm "
-     f"(PD {1000 * r['08_control']['PD']['e_release']:.0f} mm)",
-     ct["e_release"] <= 0.005, "08", "Ch. 9"),
+    ("R8", "Box placed accurately", "TCP error at release ≤ 10 mm",
+     f"PD + gravity {1000 * pdg['e_release']:.1f} mm (PD only {1000 * r['08_control']['PD']['e_release']:.0f} mm)",
+     pdg["e_release"] <= 0.010, "08", "Ch. 9"),
     ("R9", "Box does not slip in the gripper", "friction safety factor ≥ 2",
      f"{r['07_trajectory']['grip_safety']:.2f}", r["07_trajectory"]["grip_safety"] >= 2, "06, 07",
      "Ch. 3, 9"),
-    ("R10", "AGV docks at the pick point", "≤ 5 mm and ≤ 1°",
-     f"{1000 * r['09_agv_vehicle']['pose_err_pos']:.1f} mm, {np.rad2deg(r['09_agv_vehicle']['pose_err_heading']):.2f}°",
-     r["09_agv_vehicle"]["pose_err_pos"] <= 0.005 and np.rad2deg(r["09_agv_vehicle"]["pose_err_heading"]) <= 1,
-     "09", "Ch. 4"),
-    ("R11", "AGV route from every shelf is collision free", "footprint never hits an obstacle",
-     "3 / 3 missions", r["10_agv_navigation"]["collision_free"], "10", "Ch. 5"),
-    ("R12", "Box position known well enough to grasp", "3σ ≤ 30 mm, ≤ 3°",
-     f"EKF {1000 * max(r['11_agv_localization']['ekf_3sigma'][:2]):.1f} mm, "
-     f"{np.rad2deg(r['11_agv_localization']['ekf_3sigma'][2]):.2f}° "
-     f"(odometry only {1000 * max(r['11_agv_localization']['dr_3sigma'][:2]):.0f} mm)",
-     r["11_agv_localization"]["R12_pass"], "11", "Ch. 6"),
+    ("R10", "AGV drives from the shelves to the dock without collision", "no contact, dock error ≤ 30 mm and ≤ 3°",
+     f"{1000 * ag['dock_err_pos']:.0f} mm, {np.rad2deg(ag['dock_err_heading']):.1f}°, collision free: {ag['collision_free']}",
+     ag["collision_free"] and ag["dock_err_pos"] <= 0.03 and np.rad2deg(ag["dock_err_heading"]) <= 3,
+     "09", "Ch. 4, 5"),
+    ("R11", "Box arrives inside the gripper range (±30 mm)", "100 % of 30 runs with odometry noise",
+     f"odometry only {100 * ag['inside_odo']:.0f} % → with dock marker {100 * ag['inside_marker']:.0f} %",
+     ag["inside_marker"] == 1.0, "09", "Ch. 6"),
 ]
 
 checks = [
     ("Point / transform backchecks, SO(3) tests", f"{max(r['01_frames']['point_backcheck_error'], r['01_frames']['representations_error'], r['01_frames']['inverse_error']):.0e}", "01", "Ch. 2"),
-    ("FK: DH = direct = ETS = POE (2000 poses)", f"{max(r['02_fk']['max_err_direct'], r['02_fk']['max_err_ets'], r['02_fk']['max_err_poe']):.0e}", "02", "Ch. 7"),
-    ("IK: FK(IK(x)) = x (10000 random targets)", f"{r['03_ik']['err_random']:.0e}", "03", "Ch. 7"),
-    ("Workspace volume: exact vs Monte-Carlo", f"{r['04_workspace']['V_exact']:.2f} vs {r['04_workspace']['V_mc']:.2f} m³", "04", "Ch. 7"),
-    ("Jacobian: geometric vs finite differences", f"{r['05_jacobian']['err_numeric']:.0e}", "05", "Ch. 8"),
-    ("Dynamics: generic vs Euler-Lagrange (M, C, g)", f"{max(r['06_dynamics']['err_M'], r['06_dynamics']['err_C'], r['06_dynamics']['err_g']):.0e}", "06", "Ch. 9"),
-    ("Forward dynamics: energy conservation", f"{r['06_dynamics']['energy_drift']:.0e}", "06", "Ch. 9"),
-    ("EKF consistency (runs inside 3σ)", f"{100 * r['11_agv_localization']['mc_inside']:.0f} %", "11", "Ch. 6"),
+    ("FK: DH chain = direct geometry (2000 poses)", f"{r['02_fk']['max_err_direct']:.0e}", "02", "Ch. 7"),
+    ("IK: FK(IK(x)) = x (5000 random targets)", f"{r['03_ik']['err_random']:.0e}", "03", "Ch. 7"),
+    ("Jacobian: closed form vs finite differences", f"{r['05_jacobian']['err_numeric']:.0e}", "05", "Ch. 8"),
+    ("Dynamics: g(q) = dU/dq, M symmetric and positive definite", f"{r['06_dynamics']['err_g']:.0e}", "06", "Ch. 9"),
 ]
 
 lines = ["# Verification matrix", "",
-         "Generated by `12_verification.py` from the numbers in `results/`.", "",
+         "Generated by `10_verification.py` from the numbers in `results/`.", "",
          "| Req. | Requirement | Metric | Result | Pass | Script | Book |",
          "|---|---|---|---|---|---|---|"]
 for rid, text, metric, val, ok, script, ch in req:

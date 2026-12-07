@@ -1,0 +1,13 @@
+{
+  "path_len": 10.76396103067893,
+  "waypoints": 6,
+  "drive_time": 30.5000000000003,
+  "dock_err_pos": 0.009959985805361025,
+  "dock_err_heading": 0.0073543629030634605,
+  "collision_free": true,
+  "odo_mean_err_mm": 25.798995713518728,
+  "marker_max_err_mm": 19.890383467982318,
+  "inside_odo": 0.6666666666666666,
+  "inside_marker": 1.0,
+  "wheel_peak": 10.346088927382254
+}

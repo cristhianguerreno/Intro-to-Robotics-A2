@@ -1,7 +1,6 @@
-# Chapter 7 – Robot arm kinematics (extra): FK, IK and workspace
+# Chapter 7 – Robot arm kinematics (extra, basic): FK, IK and workspace
 
-*Book: Corke, RVC3 Ch. 7 (forward kinematics, DH and modified DH, products of exponentials,
-inverse kinematics, trajectories). Lessons 4 and 5. Slides: Craig Ch. 3–4. Scripts:
+*Book: Corke, RVC3 Ch. 7 (forward kinematics, modified DH, inverse kinematics). Lessons 4 and 5. Slides: Craig Ch. 3–4. Scripts:
 [`02_forward_kinematics.py`](../02_forward_kinematics.py),
 [`03_inverse_kinematics.py`](../03_inverse_kinematics.py), [`04_workspace.py`](../04_workspace.py).*
 
@@ -25,10 +24,9 @@ p = \begin{bmatrix} q_3\cos q_1 \\ q_3 \sin q_1 \\ q_2 - L_{tool}\end{bmatrix},\
 R = R_z(\psi)\,R_x(\pi),\quad \psi = q_1 + \tfrac{\pi}{2} - q_4
 $$
 
-**Four model languages, one robot.** Direct geometry, ETS
-($R_z(q_1)T_z(q_2)T_x(q_3)R_z(\tfrac{\pi}{2})R_x(\pi)R_z(q_4)T_z(L)$), modified DH and POE
-($T = e^{[S_1]q_1}\cdots e^{[S_4]q_4}M$) agree within **2e-15** on 2000 random configurations,
-and every rotation block passes $R^TR = I$, $\det R = 1$.
+**Check with a second representation (Lesson 4).** The DH chain and the direct geometry formula
+above agree within **2e-15** on 2000 random configurations, and every rotation block passes
+$R^TR = I$, $\det R = 1$.
 
 **Configuration checks:** q1 turns p around z, q2 changes only z, q3 changes only the radius, q4
 changes only the yaw. The joints are decoupled, which is the main kinematic advantage of the
@@ -50,22 +48,18 @@ $$
 * **Set-valued:** 2 arm branches × 4 grasps = 8 candidates. Branch B needs q3 < 0 and is
   rejected by the joint limits; among the feasible ones the robot takes the one closest to the
   current q (branch continuity).
-* **Backcheck:** FK(IK(x)) = x within 9e-16 on 10 000 random targets and 4e-16 on all 33 task
+* **Backcheck:** FK(IK(x)) = x within 9e-16 on 5 000 random targets and 4e-16 on all 33 task
   targets (R2 ✓).
-* **Numerical IK (DLS):** $\Delta q = J^T(JJ^T + \lambda^2 I)^{-1}e$ converges in 6–9
-  iterations, but from a seed behind the robot it converges to branch B (q3 < 0, not feasible).
-  A residual check is not enough; the solution must also pass the feasibility filter.
-* **Unreachable target** (r = 1.61 m): the feasible set is empty; the nearest attainable point
-  (bounded optimization) has residual 0.2125 m = r − q3,max, as expected.
+* **Reachability:** a target at r = 1.61 m (> q3,max = 1.40 m) has no feasible solution, so
+  check reachability before solving.
 
 ## 7.3 Workspace (Lessons 1 and 5)
 
 ![workspace](../figures/04_workspace.png)
 
 $W = p(Q)$ is a hollow cylinder sector: φ ∈ [−150°, 150°], r ∈ [0.50, 1.40] m, z ∈ [0.20, 1.50] m,
-$V = \tfrac12\Delta\varphi\,(r_{max}^2 - r_{min}^2)\,\Delta z = 5.82$ m³ (Monte-Carlo: 5.84 m³).
+$V = \tfrac12\Delta\varphi\,(r_{max}^2 - r_{min}^2)\,\Delta z = 5.82$ m³.
 Restricting $Q_r \subset Q$ (e.g. q1 ∈ [−30°, 60°]) gives $p(Q_r) \subseteq p(Q)$.
-Uniform samples of Q are **not** uniform in W (density ∝ 1/r).
 
 **Stroke design (R1):**
 

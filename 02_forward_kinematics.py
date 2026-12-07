@@ -1,10 +1,10 @@
 """
 02_forward_kinematics.py -- Lesson 4
 
-Forward kinematics f: Q -> SE(3) of the R-P-P-R arm with four independent model
-languages (direct geometry, ETS, modified DH, POE), cross-checked numerically,
+Forward kinematics f: Q -> SE(3) of the R-P-P-R arm with the modified DH table,
+checked against the direct geometry (Lesson 4: "use two representations"),
 plus the base / flange / tool frame chain.
-Book: Corke RVC3 Sec. 7.1, 7.5.3, 7.5.4.   Slides: Craig Ch. 3.
+Book: Corke RVC3 Sec. 7.1, 7.5.3.   Slides: Craig Ch. 3.
 """
 
 import numpy as np
@@ -30,17 +30,15 @@ print("\nClosed form (from the chain):")
 print("  p = ( q3 cos q1 ,  q3 sin q1 ,  q2 - L_tool )")
 print("  R = Rz(q1 + pi/2 - q4) Rx(pi)   -> tool yaw psi = q1 + pi/2 - q4")
 
-# --- Backcheck: 4 representations of the same map ------------------------------
+# --- Backcheck: DH chain vs direct geometry ---------------------------------------
 rng = np.random.default_rng(42)
 N = 2000
-err = {"direct": 0.0, "ETS": 0.0, "POE": 0.0}
+err = {"direct": 0.0}
 rot_err = 0.0
 for _ in range(N):
     q = rng.uniform(A.Q_MIN, A.Q_MAX)
     T = A.fk(q)
     err["direct"] = max(err["direct"], np.abs(T - A.fk_direct(q)).max())
-    err["ETS"] = max(err["ETS"], np.abs(T - A.fk_ets(q)).max())
-    err["POE"] = max(err["POE"], np.abs(T - A.fk_poe(q)).max())
     for Ti in A.link_transforms(q) + [T]:
         R = Ti[:3, :3]
         rot_err = max(rot_err, np.abs(R.T @ R - np.eye(3)).max(), abs(np.linalg.det(R) - 1))
@@ -74,8 +72,7 @@ for tool_name, L in [("parallel gripper", A.L_TOOL), ("suction cup (alt.)", 0.25
     print(f"  W_T_E with {tool_name:<19}: TCP in world = {T_WE[:3, 3]}")
 print("  -> changing the tool changes only F_T_E, not the DH model.")
 
-A.save_results("02_fk", dict(max_err_direct=err["direct"], max_err_ets=err["ETS"],
-                             max_err_poe=err["POE"], max_rotation_err=rot_err, samples=N))
+A.save_results("02_fk", dict(max_err_direct=err["direct"], max_rotation_err=rot_err, samples=N))
 
 # --- Figures ------------------------------------------------------------------
 fig = plt.figure(figsize=(14, 6.2))
