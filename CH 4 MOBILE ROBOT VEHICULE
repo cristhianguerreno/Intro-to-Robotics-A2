@@ -1,8 +1,7 @@
 # Chapter 4 – Mobile robot vehicle: the AGV that brings the boxes
+Goal of this chapter: make the AGV bring a box and park it exactly at the arm's pick point.
 > Code: [`09_agv_vehicle.py`](../09_agv_vehicle.py) · model in [`agv.py`](../agv.py)
 ![docking](../figures/09_agv_docking.png)
-
-Goal of this chapter: make the AGV bring a box and park it exactly at the arm's pick point.
 
 ## 1. Why a mobile robot?
 The arm is fixed to the floor, so the boxes must come to it. An AGV (automated guided vehicle) brings them:
