@@ -1,6 +1,8 @@
 Chapter 5 – Navigation: from the shelves to the arm
 Goal of this chapter: find a path for the AGV from each shelf to the arm, without hitting anything.
 Code: 10_agv_navigation.py
+![navigation](../figures/10_agv_navigation.png)
+
 1. The map
 The warehouse (20 × 12 m) is an occupancy grid: each 0.10 m cell is either free or occupied. The map contains:
 -Walls
