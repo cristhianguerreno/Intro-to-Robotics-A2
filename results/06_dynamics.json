@@ -1,0 +1,9 @@
+{
+  "M_symmetric": true,
+  "M_posdef": true,
+  "err_g": 9.550757340548444e-08,
+  "lift_static_force_max": 299.20500000000004,
+  "lift_dyn_force": 390.7050000000001,
+  "grip_force": 192.15,
+  "mass_total": 58.0
+}
