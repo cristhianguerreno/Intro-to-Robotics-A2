@@ -79,9 +79,9 @@ document in [`Documents`](Documents) and a script that computes its numbers and 
 | **1** Introduction | 1 | task, robot type, requirements, design method | — | [ch01](Documents/ch01_introduction.md) |
 | **2** Position & orientation | 1, 2, 3 | cell frames, rotations, transforms, grasp orientation | `01_frames_and_objects.py` | [ch02](Documents/ch02_position_orientation.md) |
 | **3** Time & motion | 8 | time laws, pick-and-place trajectory, box inertial forces, cycle time | `07_trajectory.py` | [ch03](Documents/ch03_time_and_motion.md) |
-| **4** Mobile robot vehicles | — | AGV differential-drive model, move-to-a-point controller | `09_agv.py` | [ch04](Documents/ch4_mobile_robot_vehicle.md) |
-| **5** Navigation | — | occupancy grid, distance-transform path to the dock | `09_agv.py` | [ch04](Documents/ch05_navigation.md) |
-| **6** Localization | — | odometry error, marker at the dock | `09_agv.py` | [ch04](Documents/ch06_localization.md) |
+| **4** Mobile robot vehicles | — | AGV differential-drive model, move-to-a-point controller | `09_agv.py` | [ch04](Documents/ch04_mobile_robot_vehicle.md) |
+| **5** Navigation | — | occupancy grid, distance-transform path to the dock | `09_agv.py` | [ch05](Documents/ch05_navigation.md) |
+| **6** Localization | — | odometry error, marker at the dock | `09_agv.py` | [ch06](Documents/ch06_localization.md) |
 | 7 Arm kinematics *(extra)* | 4, 5 | DH forward kinematics, analytic IK, workspace, strokes | `02`, `03`, `04` | [ch07](docs/ch07_arm_kinematics.md) |
 | 8 Manipulator velocity *(extra)* | 6 | Jacobian, singularity, manipulability, τ = Jᵀ F | `05_jacobian.py` | [ch08](docs/ch08_manipulator_velocity.md) |
 | 9 Dynamics & control *(extra)* | 7, 9 | equations of motion, actuator sizing, PD and PD + gravity | `06`, `08` | [ch09](docs/ch09_dynamics_control.md) |
