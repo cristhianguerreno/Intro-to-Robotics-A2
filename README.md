@@ -1,4 +1,4 @@
-# Intro-to-Robotics-A2 / Robotic Arm – Box Handling System
+# Intro-to-Robotics-A2 / Warehouse Logistics Robot: Cylindrical Arm and AGV
 
 ![pick and place](figures/07_pick_and_place.gif)
 
