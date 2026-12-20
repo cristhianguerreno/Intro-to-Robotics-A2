@@ -159,7 +159,7 @@ tests/                      unit tests (pytest)
 - J. J. Craig, *Introduction to Robotics: Mechanics and Control* (course slides, Ch. 2, 3, 4, 10).
 - Introduction to Robotics course lessons 1–9 (mathematical objects, orientation, rigid motions, forward and inverse kinematics, differential kinematics, dynamics, trajectories, control).
 
-## 6. Course and Alumni Information
+## 6. Course and Students Information
 
 **Course:** Introduction to Robotics  
 **Project:** Robotic Arm – Box Handling System  
