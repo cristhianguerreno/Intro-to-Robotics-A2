@@ -72,7 +72,7 @@ at 0.75 m, and the box can arrive with a yaw of up to ±20°. The pallet is 0.15
 
 Textbook: **P. Corke, *Robotics, Vision and Control – Fundamental Algorithms in Python*, 3rd ed.,
 Springer 2023.** Chapters 1–6 are required; chapters 7–9 are extras. Each chapter has a design
-document in [`documents/`](docs) and a script that computes its numbers and figures.
+document in [`Documents/`](docs) and a script that computes its numbers and figures.
 
 | Book chapter | Lesson | What we design / verify | Script | Document |
 |---|---|---|---|---|
