@@ -2,7 +2,7 @@
 
 Goal of this chapter: find a path from the shelves to the dock lane that never touches an obstacle.
 
-> Code: [`09_agv.py`](../09_agv.py) · model in [`agv.py`](../agv.py)
+> Code: [`09_agv.py`](../Codes/09_agv.py) · model in [`agv.py`](../Codes/agv.py)
 
 ![agv](../figures/09_agv.png)
 

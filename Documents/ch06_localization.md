@@ -2,7 +2,7 @@
 
 Goal of this chapter: check if the AGV stops close enough for the gripper to catch the box.
 
-> Code: [`09_agv.py`](../09_agv.py) · model in [`agv.py`](../agv.py)
+> Code: [`09_agv.py`](../Codes/09_agv.py) · model in [`agv.py`](../Codes/agv.py)
 
 ![agv](../figures/09_agv.png)
 

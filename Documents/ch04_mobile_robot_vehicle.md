@@ -2,7 +2,7 @@
 
 Goal of this chapter: make the AGV bring a box and park it at the arm's pick point.
 
-> Code: [`09_agv.py`](../09_agv.py) · model in [`agv.py`](../agv.py)
+> Code: [`09_agv.py`](../Codes/09_agv.py) · model in [`agv.py`](../Codes/agv.py)
 
 ![agv](../figures/09_agv.png)
 

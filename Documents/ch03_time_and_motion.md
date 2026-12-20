@@ -2,7 +2,7 @@
 
 Goal of this chapter: move the box from the AGV to the pallet fast, smooth and without slipping.
 
-> Code: [`07_trajectory.py`](../07_trajectory.py)
+> Code: [`07_trajectory.py`](../Codes/07_trajectory.py)
 
 ![trajectory](../figures/07_trajectory.png)
 

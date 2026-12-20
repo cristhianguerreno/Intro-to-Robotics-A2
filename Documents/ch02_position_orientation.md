@@ -2,7 +2,7 @@
 
 Goal of this chapter: describe where the box and the gripper are, in any frame, with numbers the computer can use.
 
-> Code: [`01_frames_and_objects.py`](../01_frames_and_objects.py)
+> Code: [`01_frames_and_objects.py`](../Codes/01_frames_and_objects.py)
 
 ![frames](../figures/01_cell_frames.png)
 
