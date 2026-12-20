@@ -1,4 +1,4 @@
-# results
+# Results
 
 Numbers saved by the scripts in [`Codes`](../Codes), one `.json` file per script. The documents quote these values (cycle time, errors, safety factors).
 
