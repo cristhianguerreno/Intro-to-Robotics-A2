@@ -72,16 +72,16 @@ at 0.75 m, and the box can arrive with a yaw of up to ±20°. The pallet is 0.15
 
 Textbook: **P. Corke, *Robotics, Vision and Control – Fundamental Algorithms in Python*, 3rd ed.,
 Springer 2023.** Chapters 1–6 are required; chapters 7–9 are extras. Each chapter has a design
-document in [`Documents/`](Documents) and a script that computes its numbers and figures.
+document in [`Documents`](Documents) and a script that computes its numbers and figures.
 
 | Book chapter | Lesson | What we design / verify | Script | Document |
 |---|---|---|---|---|
-| **1** Introduction | 1 | task, robot type, requirements, design method | — | [ch01](docs/ch01_introduction.md) |
-| **2** Position & orientation | 1, 2, 3 | cell frames, rotations, transforms, grasp orientation | `01_frames_and_objects.py` | [ch02](docs/ch02_position_orientation.md) |
-| **3** Time & motion | 8 | time laws, pick-and-place trajectory, box inertial forces, cycle time | `07_trajectory.py` | [ch03](docs/ch03_time_and_motion.md) |
-| **4** Mobile robot vehicles | — | AGV differential-drive model, move-to-a-point controller | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
-| **5** Navigation | — | occupancy grid, distance-transform path to the dock | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
-| **6** Localization | — | odometry error, marker at the dock | `09_agv.py` | [ch04-06](docs/ch04-06_agv.md) |
+| **1** Introduction | 1 | task, robot type, requirements, design method | — | [ch01](Documents/ch01_introduction.md) |
+| **2** Position & orientation | 1, 2, 3 | cell frames, rotations, transforms, grasp orientation | `01_frames_and_objects.py` | [ch02](Documents/ch02_position_orientation.md) |
+| **3** Time & motion | 8 | time laws, pick-and-place trajectory, box inertial forces, cycle time | `07_trajectory.py` | [ch03](Documents/ch03_time_and_motion.md) |
+| **4** Mobile robot vehicles | — | AGV differential-drive model, move-to-a-point controller | `09_agv.py` | [ch04-06](Documents/ch04-06_agv.md) |
+| **5** Navigation | — | occupancy grid, distance-transform path to the dock | `09_agv.py` | [ch04-06](Documents/ch04-06_agv.md) |
+| **6** Localization | — | odometry error, marker at the dock | `09_agv.py` | [ch04-06](Documents/ch04-06_agv.md) |
 | 7 Arm kinematics *(extra)* | 4, 5 | DH forward kinematics, analytic IK, workspace, strokes | `02`, `03`, `04` | [ch07](docs/ch07_arm_kinematics.md) |
 | 8 Manipulator velocity *(extra)* | 6 | Jacobian, singularity, manipulability, τ = Jᵀ F | `05_jacobian.py` | [ch08](docs/ch08_manipulator_velocity.md) |
 | 9 Dynamics & control *(extra)* | 7, 9 | equations of motion, actuator sizing, PD and PD + gravity | `06`, `08` | [ch09](docs/ch09_dynamics_control.md) |
